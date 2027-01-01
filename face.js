@@ -18,9 +18,12 @@ var Face = (() => {
   // 작은 얼굴을 놓치지 않게 사진을 겹치는 조각으로도 나눠 본 뒤, 찾은 얼굴마다 확대해 다시 잰다
   async function find(im, W, H, deep = true) {
     await load(); let F = []; const add = l => { for (const f of l) { const o = F.findIndex(g => iou(f, g) > .45); if (o < 0) F.push(f); else if (f.w > F[o].w * 1.25) F[o] = f; } };
-    add(run(im, 0, 0, W, H, 1280)); const G = deep ? [2, 3, 4] : []; for (const n of G) { const s = Math.min(W, Math.max(W, H) / n * 1.3), nx = Math.max(1, Math.ceil((W - s) / (s * .72)) + 1), ny = Math.max(1, Math.ceil((H - Math.min(H, s)) / (s * .72)) + 1), before = F.length; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x = nx > 1 ? (W - s) * i / (nx - 1) : 0, t = Math.min(H, s), y = ny > 1 ? (H - t) * j / (ny - 1) : 0; add(run(im, x, y, s, t, 900)); } await new Promise(r => setTimeout(r)); if (n > 2 && F.length === before) break; }
-    const out = []; for (const f of F) { const s = Math.max(f.w, f.h) * 2, x = f.x + f.w / 2 - s / 2, y = f.y + f.h / 2 - s / 2, g = run(im, x, y, s, s, 512).filter(q => iou(q, f) > .4).sort((a, b) => b.w - a.w)[0]; if (g) out.push({ ...g, px: f.w }); await new Promise(r => setTimeout(r)); }
-    return out.filter((f, i) => !out.some((g, j) => j < i && iou(f, g) > .45)).map(({ rel, ...f }) => f);
+add(run(im, 0, 0, W, H, 960));
+    // 찾는 모형은 조각 너비의 1/8쯤 되는 얼굴까지만 본다. 그래서 조각을 점점 잘게 나눈다. 얼굴을 찾은 뒤 두 단계를 더 가도 새 얼굴이 없으면 그만둔다
+    let dry = 0; const M = Math.max(W, H); if (deep) for (const n of [2, 3.5, 6, 10, 15]) { const s = Math.min(W, H, M / n); if (s < 110) break; const nx = Math.max(1, Math.ceil((W - s) / (s * .7)) + 1), ny = Math.max(1, Math.ceil((H - s) / (s * .7)) + 1), before = F.length; let t0 = performance.now(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { add(run(im, nx > 1 ? (W - s) * i / (nx - 1) : 0, ny > 1 ? (H - s) * j / (ny - 1) : 0, s, s, 320)); if (performance.now() - t0 > 60) { await new Promise(r => setTimeout(r)); t0 = performance.now(); } } dry = F.length > before ? 0 : dry + 1; if (F.length && dry >= 2) break; }
+    const out = []; for (const f of F) { const s = Math.max(f.w, f.h) * 2, x = f.x + f.w / 2 - s / 2, y = f.y + f.h / 2 - s / 2, g = run(im, x, y, s, s, 512).filter(q => iou(q, f) > .4).sort((a, b) => b.w - a.w)[0]; if (g) { const r = s * 1.45, h = run(im, g.x + g.w / 2 - r * .46, g.y + g.h / 2 - r * .54, r, r, 384).filter(q => iou(q, g) > .6).sort((a, b) => b.w - a.w)[0], same = h && Math.max(h.w / g.w, g.w / h.w) < 1.22 && Math.max(h.h / g.h, g.h / h.h) < 1.22; if (same) out.push({ ...g, px: f.w }); } await new Promise(r => setTimeout(r)); }
+    const U = out.filter((f, i) => !out.some((g, j) => j < i && iou(f, g) > .45)), mid = U.map(f => f.w).sort((a, b) => b - a)[Math.floor(U.length * .4)] || 0;  // 벽의 그림이나 무늬처럼, 다른 얼굴의 0.4배도 안 되는 것은 뺀다
+    return U.filter(f => f.w > mid * .4).map(({ rel, ...f }) => ({ ...f, tiny: f.px < 40 }));
   }
   return { load, find, iou };
 })();

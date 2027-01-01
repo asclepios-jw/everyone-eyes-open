@@ -1,6 +1,6 @@
 얼굴 모델
    vendor/vision.js, vision_wasm_internal.js, wasm.js: MediaPipe Tasks Vision 1.5.0 (Google, Apache License 2.0). 전문은 vendor/LICENSE-mediapipe.txt, 함께 쓰인 것의 조건은 vendor/NOTICE-mediapipe.txt
-      바꾼 것: 파일로 열어도 돌도록 묶음 하나로 감싸고 스크립트의 crossOrigin 지정을 지웠습니다. wasm은 압축해 글자로 바꾸었습니다.
+      바꾼 것: 파일로 열어도 돌도록 묶음 하나로 감싸고 스크립트의 crossOrigin 지정을 지웠습니다. 사용 통계를 구글로 보내는 부분을 없앴습니다. wasm은 압축해 글자로 바꾸었습니다.
    vendor/model.js: MediaPipe Face Landmarker float16 v1 (Google, Apache License 2.0). 압축해 글자로 바꾸었습니다.
 
 글꼴
